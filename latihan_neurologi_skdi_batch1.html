@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Latihan SKDI Neurologi — Batch 1</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#172033;--muted:#657187;--line:#dbe1ea;--accent:#284b8f;--soft:#eaf0fb;--good:#e7f6ed;--bad:#fff0ef}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#172b4d;color:#fff;padding:22px max(16px,calc((100% - 1100px)/2))}
+header h1{margin:0 0 5px;font-size:clamp(1.2rem,3vw,1.7rem)}header p{margin:0;color:#dce6fb}
+main{max-width:1100px;margin:20px auto;padding:0 14px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px}
+.panel,.side{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.side{align-self:start;position:sticky;top:12px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.9rem}
+.pill{background:var(--soft);padding:4px 10px;border-radius:99px;color:var(--accent);font-weight:650}
+h2{font-size:1.1rem;margin:14px 0 8px}
+.stem{white-space:pre-line;margin:18px 0;font-size:1.02rem}
+.options{display:grid;gap:10px}
+.opt{display:flex;gap:11px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.opt:hover{border-color:#7d96c6;background:#f9fbff}
+.opt.selected{border:2px solid var(--accent);background:#f1f5ff;padding:11px}
+.opt:disabled{cursor:default}
+.letter{flex:0 0 27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#edf0f5;font-size:.85rem;font-weight:700}
+.opt.correct{background:var(--good);border-color:#429966}.opt.incorrect{background:var(--bad);border-color:#cf6964}
+.feedback{margin-top:18px;padding:15px;border-radius:12px;background:#f6f8fc;border:1px solid var(--line)}
+.feedback h3{margin:0 0 7px;font-size:1rem}.feedback .ex{padding:8px 0;border-top:1px solid var(--line)}
+.reason{display:block;color:var(--muted);font-size:.92rem;margin-top:6px}
+.hint{color:var(--muted);font-size:.87rem}
+button.action{border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:#fff;font:inherit;font-weight:650;cursor:pointer}
+button.secondary{background:#e9edf5;color:#263550}
+button:disabled{opacity:.45;cursor:not-allowed}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+.timer{font-size:1.8rem;font-weight:800;font-variant-numeric:tabular-nums}.timer.warn{color:#b52d2d}
+.progress{height:8px;border-radius:9px;background:#e9edf4;overflow:hidden;margin:8px 0 16px}.bar{height:100%;background:#496db2;width:0%}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.qnav{border:1px solid var(--line);border-radius:7px;padding:6px 0;background:#fff;color:var(--ink);cursor:pointer}
+.qnav.current{outline:2px solid var(--accent)}.qnav.answered{background:#dce8fb}.qnav.flag{box-shadow:inset 0 -3px #d89a26}
+.score{font-size:1.3rem;font-weight:750}
+.foot{max-width:1100px;margin:0 auto 28px;padding:0 14px;color:var(--muted);font-size:.88rem}
+@media(max-width:820px){main{grid-template-columns:1fr}.side{position:static;order:-1}.grid{grid-template-columns:repeat(10,1fr)}}
+</style></head><body>
+<header><h1>Latihan SKDI Neurologi — Batch 1 (10 soal)</h1><p>Vignette klinis · 5 opsi · pembahasan setiap opsi muncul setelah jawaban diperiksa</p></header>
+<main><section class="panel">
+<div id="intro"><h2>Petunjuk</h2><ul>
+<li>Waktu 25 menit mulai setelah tombol <b>Mulai</b> ditekan.</li>
+<li>Pilih satu jawaban per soal. Tidak ada tanda jawaban benar sebelum jawaban diperiksa.</li>
+<li>Beberapa opsi terlihat masuk akal. Baca urutan tatalaksana, dosis, dan lokasi lesi dengan cermat.</li>
+<li>Tekan <b>Periksa jawaban</b> untuk melihat penalaran setiap opsi.</li>
+</ul><button class="action" id="start">Mulai</button></div>
+<div id="quiz" hidden>
+  <div class="meta"><span id="qn"></span></div>
+  <div class="stem" id="stem"></div>
+  <div class="options" id="options"></div>
+  <div id="feedback" class="feedback" hidden></div>
+  <div class="controls">
+    <button class="action secondary" id="prev">← Sebelumnya</button>
+    <button class="action" id="check">Periksa jawaban</button>
+    <button class="action secondary" id="next">Berikutnya →</button>
+    <button class="action secondary" id="flag">⚑ Tandai</button>
+  </div>
+</div>
+<div id="result" hidden>
+  <h2>Hasil latihan</h2><div class="score" id="score"></div><p id="summary"></p>
+  <button class="action" id="review">Tinjau semua soal</button>
+  <button class="action secondary" id="restart">Ulangi</button>
+</div>
+</section>
+<aside class="side">
+  <div class="meta">WAKTU TERSISA</div><div class="timer" id="timer">25:00</div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div><b id="progressText">0 / 10 dijawab</b></div>
+  <p class="hint">Navigasi soal</p><div class="grid" id="nav"></div>
+  <div class="controls"><button class="action" id="finish">Selesaikan</button></div>
+  <p class="hint">Biru muda = sudah dijawab · garis emas = ditandai.</p>
+</aside></main>
+<div class="foot">Bahan latihan buatan berbasis catatan blok neurologi yang diunggah, serta rujukan jurnal, textbook, dan guideline (AHA/ASA 2019, AES 2016, IDSA, AAP, AAN). Bukan soal resmi UKMPPD. Verifikasi dosis dengan pedoman terbaru dan formularium setempat.</div>
+<script>
+const QUESTIONS=[
+{t:"Stroke iskemik akut",s:"Laki-laki 67 tahun datang 3 jam 20 menit setelah tiba-tiba tidak dapat menggerakkan lengan kanan dan bicaranya pelo. Tidak ada riwayat antikoagulan atau perdarahan. Gula darah 118 mg/dL, TD 192/108 mmHg. CT kepala tanpa kontras: tidak ada perdarahan, ASPECTS 9.\n\nTatalaksana reperfusi yang paling tepat sekarang adalah:",
+o:[
+{x:"Alteplase 0,9 mg/kgBB (maks. 90 mg) segera, lalu menurunkan tekanan darah dengan nikardipin setelah bolus selesai.",r:"Urutan keliru. TD di atas 185/110 mmHg harus diturunkan dan terkendali sebelum alteplase. Setelah trombolisis, TD tetap dipantau dan dijaga di bawah 180/105 mmHg."},
+{x:"Aspirin 325 mg dan menunda trombolisis sampai TD turun di bawah 140/90 mmHg dan stabil selama 24 jam.",r:"Menunda reperfusi tanpa dasar dalam jendela 4,5 jam. Aspirin tidak menggantikan trombolisis, dan target TD di bawah 140/90 tidak diperlukan sebelum alteplase."},
+{x:"Nikardipin infus hingga TD di bawah 185/110 mmHg, lalu alteplase 0,9 mg/kgBB (maks. 90 mg), 10% bolus dan sisanya infus 60 menit.",r:"Sesuai AHA/ASA 2019: TD dikendalikan sebelum trombolisis, onset masih dalam 4,5 jam, glukosa normal, dan ASPECTS 9 mendukung keputusan."},
+{x:"Heparin 5000 unit IV bolus untuk mencegah perluasan trombus, dilanjutkan infus heparin, lalu trombolisis setelah aPTT kembali normal.",r:"Heparin bolus bukan bagian protokol reperfusi dan meningkatkan risiko perdarahan intrakranial pada pasien yang akan menerima alteplase."},
+{x:"Trombektomi mekanik saja tanpa trombolisis karena jendela waktu trombolisis dianggap sudah terlewati menurut hitungan dari onset gejala awal.",r:"Jendela trombolisis belum terlewati. Keputusan trombektomi bergantung pada bukti oklusi pembuluh besar (CTA) dan perfusi, bukan semata lama waktu sejak onset."}
+],a:2,src:"Catatan Gangguan Neurovaskular (stroke, rTPA; reperfusi); AHA/ASA 2019 Guideline Acute Ischemic Stroke."},
+
+{t:"Lokalisasi lesi batang otak",s:"Laki-laki 58 tahun dengan hipertensi tidak terkontrol datang dengan kelemahan lengan dan tungkai kiri sejak 2 jam. Pemeriksaan: paresis wajah kanan tipe perifer (dahi ikut terkena, lipatan nasolabial kanan mendatar), kekuatan ekstremitas kiri 2/5, Babinski kiri positif, dan sensasi kedua sisi tubuh normal.\n\nLokasi lesi yang paling mungkin adalah:",
+o:[
+{x:"Girus presentralis kanan (korteks motorik primer) dengan lesi luas pada area tungkai.",r:"Korteks kanan dapat menyebabkan kelemahan tubuh kiri, tetapi paresis wajah dari korteks bersifat sentral dengan dahi relatif terlindungi. Di sini dahi ikut terkena, sehingga tipenya perifer."},
+{x:"Pons kanan, dekat fasikulus N. VII sebelum traktus kortikospinal menyilang.",r:"Fasikulus N. VII ipsilateral memberi paresis wajah LMN kanan, sedangkan traktus kortikospinal kanan yang belum menyilang memberi hemiparesis kiri dengan Babinski positif di sisi kiri."},
+{x:"Mesensefalon kiri (krus serebri) yang mengenai traktus kortikospinal sisi kiri.",r:"Lesi midbrain kiri menyebabkan hemiparesis kanan, tidak sesuai dengan kelemahan sisi kiri. Nervus VII tidak melewati area ini."},
+{x:"Medula oblongata kanan di dekat nukleus saraf kranial IX sampai XII dan traktus piramidal.",r:"Lesi medula menimbulkan gangguan saraf kranial IX–XII serta kelemahan kontralateral. Nervus VII tidak melewati medula, sehingga paresis wajah tidak dijelaskan."},
+{x:"Kapsula interna kanan di bagian posterior, dekat jalur sensorik talamokortikal.",r:"Kapsula interna dapat menyebabkan hemiparesis kiri, tetapi paresis wajah pada lesi ini bersifat sentral dengan dahi relatif utuh. Paresis perifer tidak dijelaskan oleh kapsula interna."}
+],a:1,src:"Catatan Neuroanatomi Klinis (lokalisasi lesi, crossed sign batang otak); Adams & Victor, Principles of Neurology."},
+
+{t:"Status epileptikus",s:"Perempuan 34 tahun, BB 60 kg, kejang tonik-klonik umum sudah berlangsung 8 menit dan belum sadar di antara bangkitan. Belum ada akses vena dan belum ada antikonvulsan yang diberikan. Glukosa darah 96 mg/dL.\n\nTatalaksana pertama yang paling tepat adalah:",
+o:[
+{x:"Fenitoin IV 20 mg/kgBB dengan kecepatan maksimal 50 mg/menit.",r:"Fenitoin adalah lini kedua. Obat ini tidak dipilih sebagai langkah pertama, dan pemberiannya memerlukan akses vena yang belum tersedia."},
+{x:"Midazolam 10 mg IM dosis tunggal (BB di atas 40 kg) yang dapat diberikan tanpa akses vena.",r:"Benzodiazepin adalah lini pertama status epileptikus. Midazolam IM dapat diberikan tanpa akses vena, sehingga tepat pada fase awal ketika IV belum terpasang."},
+{x:"Asam valproat IV 40 mg/kgBB dengan infus selama 10 menit.",r:"Valproat merupakan lini kedua yang digunakan setelah benzodiazepin gagal. Tanpa benzodiazepin sebagai langkah pertama, pilihan ini melewati urutan tatalaksana."},
+{x:"Levetiracetam IV 60 mg/kgBB dengan infus selama 15 menit.",r:"Levetiracetam termasuk lini kedua alternatif. Penggunaannya didahului benzodiazepin, bukan sebagai langkah pertama."},
+{x:"Fenobarbital IV 15 mg/kgBB dengan kecepatan maksimal 100 mg/menit.",r:"Fenobarbital termasuk lini kedua. Tanpa benzodiazepin sebagai langkah pertama, pilihan ini melewati urutan AES 2016 dan meningkatkan risiko depresi napas."}
+],a:1,src:"Catatan Epilepsi dan Status Epileptikus (ABCDE, benzodiazepin lalu OAE); AES 2016 Guideline Status Epilepticus."},
+
+{t:"Meningitis bakterial",s:"Laki-laki 28 tahun dengan demam 39,8°C, nyeri kepala berat 2 hari, muntah, kaku kuduk, dan kesadaran somnolen (GCS 12). Tidak ada defisit fokal. Papiledema tidak jelas pada pemeriksaan fundus. Riwayat imunisasi tidak diketahui. Pasien dijadwalkan lumbal pungsi.\n\nLangkah tatalaksana yang paling tepat sekarang adalah:",
+o:[
+{x:"Lumbal pungsi segera tanpa antibiotik terlebih dahulu agar hasil kultur dan analisis LCS tidak terganggu.",r:"Menunda antibiotik demi kultur tidak diperbolehkan. Kultur masih dapat diambil setelah antibiotik, tetapi keterlambatan terapi meningkatkan mortalitas."},
+{x:"Seftriakson 2 g dan vankomisin IV segera, deksametason bersama antibiotik pertama, lalu CT kepala sebelum lumbal pungsi.",r:"Sesuai IDSA: GCS di bawah 13 merupakan indikasi CT sebelum LP. Antibiotik dan deksametason diberikan tanpa menunggu pencitraan."},
+{x:"Ampisilin IV tunggal saja, kemudian lumbal pungsi setelah 24 jam bila kondisi pasien membaik secara klinis.",r:"Ampisilin tunggal tidak cukup sebagai terapi empiris dewasa dengan kemungkinan S. pneumoniae resisten. Penundaan 24 jam juga menurunkan nilai diagnostik LCS."},
+{x:"CT kepala dulu untuk menilai herniasi, baru memberikan antibiotik bila ditemukan lesi desak ruang intrakranial.",r:"CT memang dibutuhkan pada GCS 12, tetapi pemberian antibiotik tidak boleh menunggu hasil CT. Antibiotik adalah prioritas utama sejak kecurigaan meningitis bakteri."},
+{x:"Deksametason setelah hasil kultur positif, dengan seftriakson 1 g IV sebagai dosis tunggal untuk awal terapi.",r:"Deksametason harus diberikan di awal, sebelum atau bersama antibiotik, agar menekan inflamasi. Dosis dan waktu pemberian pada pilihan ini salah."}
+],a:1,src:"Catatan Neuroinfeksi (meningitis bakterial, indikasi CT sebelum LP); IDSA Community-acquired Bacterial Meningitis Guideline (2004 dan pembaruan 2017)."},
+
+{t:"Kejang demam sederhana",s:"Anak perempuan 2 tahun 3 bulan datang setelah kejang tonik-klonik generalisata sekitar 3 menit saat suhu 39,2°C. Kejang berhenti sendiri dan anak sadar kembali dalam 10 menit. Ini kejang pertama dan tidak ada kejang lain dalam 24 jam. Pemeriksaan neurologis normal, UUB datar, tidak ada tanda rangsang meningeal, dan anak tampak aktif.\n\nTatalaksana paling tepat di IGD adalah:",
+o:[
+{x:"Pungsi lumbal rutin untuk menyingkirkan meningitis sebelum keputusan pemulangan.",r:"Pungsi lumbal tidak dilakukan rutin pada kejang demam sederhana dengan keadaan umum baik. Pemeriksaan ini hanya dilakukan bila ada tanda infeksi SSP atau indikasi klinis lain."},
+{x:"Fenobarbital rumat 3–4 mg/kgBB/hari dalam 1–2 dosis selama satu tahun.",r:"Rumatan tidak diindikasikan pada kejang demam sederhana pertama tanpa kelainan neurologis, kejang lama, atau kejang fokal."},
+{x:"Antipiretik, edukasi orang tua tentang tindakan saat kejang, dan pemulangan tanpa rumatan rutin bila kondisi stabil.",r:"Sesuai kejang demam sederhana: fokus pada demam dan edukasi, sedangkan pemeriksaan lanjutan hanya bila ada indikasi tertentu."},
+{x:"CT kepala tanpa kontras segera untuk menyingkirkan lesi struktural intrakranial.",r:"Tidak diindikasikan bila pemeriksaan neurologis normal, tidak ada defisit fokal, dan kejang bersifat umum serta singkat."},
+{x:"EEG rutin sebelum pemulangan untuk menilai risiko berkembang menjadi epilepsi.",r:"EEG tidak rutin pada kejang demam sederhana. Pemeriksaan ini dipertimbangkan pada kejang demam kompleks atau fokal, atau bila ada indikasi lain."}
+],a:2,src:"Catatan Kejang Demam (KDS vs KDK, indikasi pungsi lumbal dan rumatan); AAP 2011 Clinical Practice Guideline Simple Febrile Seizures."},
+
+{t:"Tetanus",s:"Laki-laki 40 tahun, luka tusuk paku berkarat di telapak kaki 6 hari lalu, luka kotor dan belum dibersihkan. Riwayat imunisasi tetanus tidak diketahui. Kini trismus, risus sardonicus, kaku punggung, dan spasme berulang yang dipicu rangsangan. Kesadaran compos mentis, tidak ada gangguan napas saat ini.\n\nTatalaksana yang paling tepat adalah:",
+o:[
+{x:"Penisilin G prokain 50.000 IU/kgBB/hari selama 7–10 hari sebagai satu-satunya terapi, tanpa tindakan lain pada luka.",r:"Penisilin adalah lini kedua. Pilihan ini tidak menetralkan toksin yang sudah terikat dan tidak menggantikan antitoksin atau debridemen luka."},
+{x:"Toksoid tetanus dosis tunggal IM di lengan kiri sebagai terapi utama, dengan pemantauan spasme dan tanpa tindakan luka.",r:"Toksoid tidak menetralkan toksin yang sudah beredar. Toksoid tetap diberikan sebagai booster, tetapi di lokasi terpisah dan bukan sebagai terapi utama."},
+{x:"Human tetanus immunoglobulin 250 IU IM saja tanpa antibiotik, tanpa debridemen luka, dan tanpa pemantauan spasme.",r:"Dosis 250 IU adalah dosis profilaksis. Pada tetanus klinis diperlukan dosis terapi yang lebih tinggi, antibiotik, dan debridemen luka."},
+{x:"Debridemen luka, metronidazol IV loading 15 mg/kgBB lalu 30 mg/kgBB/hari, serta HTIG 3000–6000 IU IM.",r:"Ketiga aspek utama harus dilakukan bersamaan: eliminasi sumber toksin, antibiotik anaerob, dan netralisasi toksin bebas. Kontrol spasme dengan benzodiazepin dilakukan tersendiri dan bukan pengganti antitoksin."},
+{x:"Diazepam IV sebagai antitoksin utama, diberikan bolus lalu dilanjutkan infus untuk menetralkan toksin.",r:"Diazepam bekerja sebagai antispasme, bukan antitoksin. Tanpa debridemen, antibiotik, dan HTIG, sumber toksin tetap aktif."}
+],a:3,src:"Catatan Neuroinfeksi (tetanus: patogenesis, Ablett, tatalaksana luka dan antitoksin); WHO/Kemenkes tatalaksana tetanus."},
+
+{t:"Sindrom Guillain-Barré",s:"Laki-laki 45 tahun, 10 hari setelah diare berdarah. Kelemahan kedua tungkai muncul 4 hari lalu dan kini menjalar ke lengan, serta sulit mengangkat kepala. Refleks tendon hilang, sensasi glove-and-stocking menurun. FVC 1,4 L (prediksi 3,2 L, sekitar 44%). Tidak ada demam. LP: protein 110 mg/dL, leukosit 2 sel/µL.\n\nLangkah tatalaksana yang paling tepat adalah:",
+o:[
+{x:"Metilprednisolon 1 g IV selama 5 hari, dilanjutkan prednison oral bertahap.",r:"Kortikosteroid tidak terbukti bermanfaat pada GBS dan tidak dianjurkan sebagai imunoterapi utama."},
+{x:"Imunoglobulin IV 0,4 g/kgBB/hari selama 5 hari, dengan pemantauan FVC dan kesiapan ventilasi mekanik.",r:"Kelemahan progresif dengan FVC yang menurun merupakan indikasi imunoterapi. IVIG setara efektivitasnya dengan plasmaferesis, dan pemantauan pernapasan sangat penting."},
+{x:"Plasmaferesis 5 sesi, ditambah piridostigmin 60 mg tiga kali sehari selama dua minggu.",r:"Plasmaferesis memang efektif, tetapi piridostigmin tidak diindikasikan pada GBS. Piridostigmin adalah terapi miastenia gravis, bukan GBS."},
+{x:"Observasi saja karena GBS bersifat self-limiting dan imunoterapi tidak diperlukan selama pasien masih bisa berjalan.",r:"Imunoterapi diberikan pada GBS yang progresif dan berisiko. Observasi saja tidak aman bila FVC menurun."},
+{x:"Siklofosfamid IV dosis tinggi, dilanjutkan imunoglobulin rumatan jangka panjang setiap bulan.",r:"Imunosupresan dan imunoglobulin rumatan tidak menjadi standar pada GBS akut. Pilihan ini meningkatkan risiko infeksi tanpa keuntungan terbukti."}
+],a:1,src:"Catatan Gangguan Saraf Perifer (GBS, AIDP, indikasi IVIG dan plasmaferesis); AAN Practice Parameter GBS; Cochrane review kortikosteroid pada GBS."},
+
+{t:"Gangguan kognitif ringan",s:"Perempuan 62 tahun dibawa keluarga karena sering lupa janji dan salah menaruh barang sejak 1,5 tahun. Pasien masih mandiri mengurus keuangan rumah dan memasak. MMSE 26/30; recall tertunda 2 dari 5 kata. Tidak ada gangguan kesadaran, depresi terkontrol, bahasa dan visuospasial baik.\n\nDiagnosis yang paling tepat adalah:",
+o:[
+{x:"Age-associated memory impairment (AAMI).",r:"AAMI berupa penurunan memori ringan yang sesuai usia tanpa defisit objektif yang bermakna. Recall 2 dari 5 kata sudah di bawah harapan untuk usia ini."},
+{x:"Mild cognitive impairment (MCI) tipe amnestik dengan defisit memori objektif, namun aktivitas harian yang tetap mandiri.",r:"Ada keluhan memori, defisit memori objektif, aktivitas harian tetap mandiri, dan belum memenuhi kriteria demensia. Ini sesuai definisi MCI amnestik."},
+{x:"Demensia Alzheimer probable karena keluhan lupa dan gangguan memori yang progresif.",r:"Demensia memerlukan gangguan fungsi aktivitas harian yang bermakna. Pasien masih mandiri mengurus keuangan dan memasak, sehingga belum memenuhi kriteria demensia."},
+{x:"Demensia vaskular dengan gangguan memori dominan pada pasien tanpa tanda stroke.",r:"Tidak ada tanda atau riwayat vaskular pada vignette, dan pola gangguan dominan memori, bukan eksekutif. Demensia tetap memerlukan gangguan fungsional."},
+{x:"Benign senescent forgetfulness (BSF) pada usia lanjut dengan keluhan lupa ringan.",r:"BSF berupa lupa ringan yang tidak disertai defisit recall objektif. Defisit recall dan keluhan yang progresif lebih sesuai gangguan kognitif ringan."}
+],a:1,src:"Catatan Gangguan Neurobehavior (MCI vs AAMI vs demensia); kriteria Petersen untuk MCI (Neurology 2014)."},
+
+{t:"Parkinson dengan psikosis",s:"Laki-laki 72 tahun, Parkinson 4 tahun dengan levodopa-karbidopa 100/25 mg empat kali sehari, bradikinesia, dan rigiditas. Dalam 2 bulan terakhir mengalami halusinasi visual (melihat orang di kamar pada malam hari) dan kebingungan fluktuatif. Ia juga memakai triheksifenidil saat tremor memberat.\n\nLangkah farmakologis paling tepat untuk halusinasi adalah:",
+o:[
+{x:"Haloperidol 1,5 mg malam hari, dengan menambah agonis dopamin untuk memperbaiki gerak.",r:"Antagonis D2 kuat memperburuk gejala parkinson dan dapat menimbulkan kekakuan serta sindrom neuroleptik. Pilihan ini berbahaya pada PD."},
+{x:"Risperidon 2 mg per hari untuk menekan halusinasi sambil mempertahankan terapi antiparkinson.",r:"Risperidon adalah antipsikotik dengan afinitas D2 tinggi. Obat ini memperburuk gejala motorik dan tidak dianjurkan pada PD."},
+{x:"Kurangi triheksifenidil dan sesuaikan levodopa, lalu quetiapin dosis rendah atau klozapin bila perlu.",r:"Antikolinergik dan dopaminergik berperan pada psikosis PD. Quetiapin dan klozapin dipilih karena efek ekstrapiramidalnya rendah."},
+{x:"Tambahkan donepezil dan tetap lanjutkan triheksifenidil untuk memperbaiki kognisi dan perilaku pasien.",r:"Donepezil mungkin membantu kognisi, tetapi triheksifenidil memperburuk halusinasi dan kebingungan. Pilihan ini tidak menangani penyebab psikosis."},
+{x:"Lorazepam 1 mg malam hari sebagai terapi utama halusinasi dan gelisah pada pasien usia lanjut.",r:"Benzodiazepin dapat menyebabkan delirium, sedasi, dan jatuh. Obat ini bukan terapi utama untuk psikosis pada PD."}
+],a:2,src:"Catatan Gangguan Gerak (Parkinson, obat antiparkinson); MDS Evidence-Based Review tatalaksana psikosis pada PD."},
+
+{t:"Nyeri kepala cluster",s:"Laki-laki 41 tahun, nyeri kepala hebat seperti dibor di sekitar mata kanan, berlangsung sekitar 50 menit, muncul hampir setiap malam sejak 3 minggu. Saat serangan: mata kanan merah dan berair, hidung kanan tersumbat, serta ptosis kanan. Riwayat angina stabil yang memakai nitrat sublingual.\n\nTatalaksana abortif paling tepat adalah:",
+o:[
+{x:"Sumatriptan 6 mg subkutan, pilihan yang efektif tetapi kontraindikasi pada penyakit jantung iskemik.",r:"Triptan efektif untuk cluster, tetapi kontraindikasi pada penyakit jantung iskemik seperti angina yang sedang dipantau."},
+{x:"Oksigen 100% 12 L/menit melalui masker non-rebreathing selama sekitar 15 menit, dengan respons yang cepat pada serangan.",r:"Oksigen efektif untuk serangan cluster dan aman pada penyakit kardiovaskular. Terapi ini juga tidak memiliki interaksi dengan nitrat."},
+{x:"Ergotamin tartrat 2 mg sublingual sebagai abortif pada pasien dengan riwayat penyakit koroner.",r:"Ergot kontraindikasi pada penyakit kardiovaskular dan gangguan aliran koroner, serta dapat memicu vasospasme."},
+{x:"Propranolol 80 mg per hari sebagai terapi abortif untuk menghentikan serangan yang sedang berlangsung.",r:"Propranolol merupakan profilaksis, bukan abortif. Pada serangan akut obat ini tidak efektif."},
+{x:"Parasetamol 1 g oral sebagai analgesik utama untuk serangan cluster yang berat dan berlangsung singkat.",r:"Analgesik sederhana tidak efektif untuk serangan cluster yang berat dan singkat."}
+],a:1,src:"Catatan Nyeri Kepala (cluster headache: oksigen 7–12 L/menit, sumatriptan SC); ICHD-3 dan AHS Consensus 2019."}
+];
+
+const N=QUESTIONS.length;
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let idx=0,ans=Array(N).fill(null),chk=Array(N).fill(false),flg=Array(N).fill(false),left=N*150,tmr=null,done=false,reviewing=false;
+
+function clock(){const m=Math.floor(left/60),s=left%60;$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');$('timer').classList.toggle('warn',left<300)}
+function startQuiz(){$('intro').hidden=true;$('quiz').hidden=false;clearInterval(tmr);tmr=setInterval(()=>{left--;clock();if(left<=0)finish(true)},1000);clock();render()}
+
+function render(){
+  const q=QUESTIONS[idx], locked=done&&!reviewing;
+  $('qn').textContent=`Soal ${idx+1} / ${N}`;
+  $('stem').textContent=q.s;
+  const box=$('options'); box.innerHTML='';
+  q.o.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt'+(ans[idx]===i?' selected':'');
+    b.innerHTML=`<span class="letter">${'ABCDE'[i]}</span><span>${esc(o.x)}</span>`;
+    b.disabled=locked;
+    b.onclick=()=>{if(locked)return;ans[idx]=i;chk[idx]=false;render()};
+    box.appendChild(b);
+  });
+  const showFb=chk[idx]||reviewing;
+  $('feedback').hidden=!showFb;
+  if(showFb) showFeedback();
+  $('prev').disabled=idx===0;
+  $('next').disabled=idx===N-1;
+  $('check').disabled=ans[idx]===null||chk[idx]||locked||reviewing;
+  $('flag').textContent=flg[idx]?'⚑ Ditandai':'⚑ Tandai';
+  updateProgress(); renderNav();
+}
+
+function showFeedback(){
+  const q=QUESTIONS[idx], ok=ans[idx]===q.a;
+  let h=`<h3>${ans[idx]===null?'Belum dijawab':(ok?'Jawaban Anda sesuai kunci':'Tinjau kembali penalaran')}</h3>`;
+  q.o.forEach((o,i)=>{
+    h+=`<div class="ex"><b>${'ABCDE'[i]}. ${esc(o.x)}</b> ${i===q.a?'<span class="pill">Kunci</span>':''}<span class="reason">${esc(o.r)}</span></div>`;
+  });
+  h+=`<p class="hint">Sumber: ${esc(q.src)}</p>`;
+  $('feedback').innerHTML=h;
+  $('options').querySelectorAll('.opt').forEach((b,i)=>{
+    b.classList.remove('correct','incorrect');
+    if(i===q.a) b.classList.add('correct');
+    else if(i===ans[idx]) b.classList.add('incorrect');
+  });
+}
+
+function updateProgress(){
+  const n=ans.filter(x=>x!==null).length;
+  $('progressText').textContent=`${n} / ${N} dijawab`;
+  $('bar').style.width=(n/N*100)+'%';
+}
+
+function renderNav(){
+  $('nav').innerHTML='';
+  QUESTIONS.forEach((q,i)=>{
+    const b=document.createElement('button');
+    b.className='qnav'+(i===idx?' current':'')+(ans[i]!==null?' answered':'')+(flg[i]?' flag':'');
+    b.textContent=i+1;
+    b.onclick=()=>{idx=i;render()};
+    $('nav').appendChild(b);
+  });
+}
+
+function finish(auto=false){
+  if(done) return;
+  const unanswered=ans.filter(x=>x===null).length;
+  if(!auto && !confirm(`Selesaikan sekarang? ${unanswered} soal belum dijawab.`)) return;
+  done=true; clearInterval(tmr);
+  $('quiz').hidden=true; $('intro').hidden=true; $('result').hidden=false;
+  const correct=ans.reduce((n,a,i)=>n+(a===QUESTIONS[i].a?1:0),0);
+  $('score').textContent=`Skor: ${correct} / ${N} (${Math.round(correct/N*100)}%)`;
+  $('summary').textContent=`Dijawab: ${N-unanswered}; tidak dijawab: ${unanswered}. ${auto?'Waktu habis.':'Latihan diselesaikan.'} Gunakan mode tinjau untuk membaca penalaran semua opsi.`;
+}
+
+$('start').onclick=startQuiz;
+$('prev').onclick=()=>{idx--;render()};
+$('next').onclick=()=>{idx++;render()};
+$('check').onclick=()=>{chk[idx]=true;render()};
+$('flag').onclick=()=>{flg[idx]=!flg[idx];render()};
+$('finish').onclick=()=>{if(!tmr){ if(confirm('Mulai dan langsung selesaikan?')){startQuiz();finish(false)} } else finish(false)};
+$('review').onclick=()=>{reviewing=true;$('result').hidden=true;$('quiz').hidden=false;idx=0;render()};
+$('restart').onclick=()=>location.reload();
+</script>
+</body></html>
